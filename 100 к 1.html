@@ -541,129 +541,9 @@
 
     <script>
         // ============ QUESTIONS POOL ============
-        const QUESTIONS_POOL = [
-            { q: "Что берут на пляж?", answers: [
-                { text: "полотенце", points: 35 }, { text: "купальник", points: 28 },
-                { text: "крем от загара", points: 22 }, { text: "очки", points: 18 },
-                { text: "надувной круг", points: 15 }, { text: "еда", points: 12 },
-                { text: "книга", points: 8 }, { text: "мяч", points: 5 }
-            ]},
-            { q: "Что делают перед сном?", answers: [
-                { text: "чистят зубы", points: 32 }, { text: "смотрят телефон", points: 28 },
-                { text: "читают", points: 20 }, { text: "принимают душ", points: 18 },
-                { text: "ставят будильник", points: 14 }, { text: "закрывают дверь", points: 10 },
-                { text: "выключают свет", points: 8 }, { text: "обнимаются", points: 5 }
-            ]},
-            { q: "Что есть в каждом доме?", answers: [
-                { text: "холодильник", points: 38 }, { text: "телевизор", points: 30 },
-                { text: "кровать", points: 25 }, { text: "стол", points: 20 },
-                { text: "диван", points: 16 }, { text: "шкаф", points: 12 },
-                { text: "зеркало", points: 8 }, { text: "лампа", points: 6 }
-            ]},
-            { q: "Что дарят на день рождения?", answers: [
-                { text: "деньги", points: 35 }, { text: "цветы", points: 28 },
-                { text: "торт", points: 22 }, { text: "подарок", points: 18 },
-                { text: "открытку", points: 14 }, { text: "шарики", points: 10 },
-                { text: "игрушку", points: 8 }, { text: "книгу", points: 5 }
-            ]},
-            { q: "Что носят зимой?", answers: [
-                { text: "шапку", points: 35 }, { text: "куртку", points: 30 },
-                { text: "шарф", points: 22 }, { text: "перчатки", points: 18 },
-                { text: "сапоги", points: 14 }, { text: "свитер", points: 12 },
-                { text: "пальто", points: 8 }, { text: "валенки", points: 5 }
-            ]},
-            { q: "Что едят на завтрак?", answers: [
-                { text: "яичницу", points: 32 }, { text: "кашу", points: 28 },
-                { text: "бутерброд", points: 22 }, { text: "хлопья", points: 18 },
-                { text: "блины", points: 14 }, { text: "творог", points: 10 },
-                { text: "фрукты", points: 8 }, { text: "йогурт", points: 5 }
-            ]},
-            { q: "Что берут в путешествие?", answers: [
-                { text: "чемодан", points: 35 }, { text: "паспорт", points: 30 },
-                { text: "деньги", points: 25 }, { text: "телефон", points: 20 },
-                { text: "фотоаппарат", points: 14 }, { text: "лекарства", points: 12 },
-                { text: "книгу", points: 8 }, { text: "наушники", points: 6 }
-            ]},
-            { q: "Что делают в воскресенье?", answers: [
-                { text: "отдыхают", points: 35 }, { text: "спят", points: 28 },
-                { text: "гуляют", points: 22 }, { text: "смотрят ТВ", points: 18 },
-                { text: "готовят", points: 14 }, { text: "убираются", points: 12 },
-                { text: "встречаются с друзьями", points: 8 }, { text: "занимаются хобби", points: 5 }
-            ]},
-            { q: "Что есть в школе?", answers: [
-                { text: "учителя", points: 35 }, { text: "ученики", points: 30 },
-                { text: "парта", points: 25 }, { text: "доска", points: 20 },
-                { text: "учебники", points: 16 }, { text: "столовая", points: 12 },
-                { text: "звонок", points: 8 }, { text: "дневник", points: 6 }
-            ]},
-            { q: "Что нужно для свадьбы?", answers: [
-                { text: "кольца", points: 35 }, { text: "платье", points: 30 },
-                { text: "гости", points: 25 }, { text: "торт", points: 20 },
-                { text: "музыка", points: 16 }, { text: "фотограф", points: 12 },
-                { text: "цветы", points: 8 }, { text: "ведущий", points: 6 }
-            ]},
-            { q: "Что берут в спортзал?", answers: [
-                { text: "форму", points: 35 }, { text: "полотенце", points: 28 },
-                { text: "воду", points: 22 }, { text: "кроссовки", points: 18 },
-                { text: "сумку", points: 14 }, { text: "перчатки", points: 10 },
-                { text: "наушники", points: 8 }, { text: "бутылку", points: 5 }
-            ]},
-            { q: "Что делают в Новый год?", answers: [
-                { text: "смотрят салют", points: 35 }, { text: "едят оливье", points: 30 },
-                { text: "дарят подарки", points: 25 }, { text: "пьют шампанское", points: 20 },
-                { text: "смотрят телевизор", points: 16 }, { text: "загадывают желания", points: 12 },
-                { text: "танцуют", points: 8 }, { text: "поют песни", points: 6 }
-            ]},
-            { q: "Что есть в офисе?", answers: [
-                { text: "компьютер", points: 35 }, { text: "стол", points: 30 },
-                { text: "стул", points: 25 }, { text: "кофе", points: 20 },
-                { text: "принтер", points: 16 }, { text: "телефон", points: 12 },
-                { text: "начальник", points: 8 }, { text: "коллеги", points: 6 }
-            ]},
-            { q: "Что берут в поход?", answers: [
-                { text: "палатку", points: 35 }, { text: "рюкзак", points: 30 },
-                { text: "спальник", points: 25 }, { text: "еду", points: 20 },
-                { text: "воду", points: 16 }, { text: "фонарик", points: 12 },
-                { text: "карту", points: 8 }, { text: "нож", points: 6 }
-            ]},
-            { q: "Что есть в ванной?", answers: [
-                { text: "ванна", points: 35 }, { text: "зеркало", points: 30 },
-                { text: "полотенце", points: 25 }, { text: "мыло", points: 20 },
-                { text: "раковина", points: 16 }, { text: "шампунь", points: 12 },
-                { text: "зубная щётка", points: 8 }, { text: "унитаз", points: 6 }
-            ]},
-            { q: "Что делают в кино?", answers: [
-                { text: "смотрят фильм", points: 35 }, { text: "едят попкорн", points: 30 },
-                { text: "пьют колу", points: 25 }, { text: "смеются", points: 20 },
-                { text: "плачут", points: 16 }, { text: "обнимаются", points: 12 },
-                { text: "шепчутся", points: 8 }, { text: "спят", points: 6 }
-            ]},
-            { q: "Что есть в машине?", answers: [
-                { text: "руль", points: 35 }, { text: "колёса", points: 30 },
-                { text: "сиденья", points: 25 }, { text: "двигатель", points: 20 },
-                { text: "зеркала", points: 16 }, { text: "фары", points: 12 },
-                { text: "багажник", points: 8 }, { text: "ремни", points: 6 }
-            ]},
-            { q: "Что берут на пикник?", answers: [
-                { text: "еду", points: 35 }, { text: "плед", points: 30 },
-                { text: "напитки", points: 25 }, { text: "корзину", points: 20 },
-                { text: "шашлык", points: 16 }, { text: "посуду", points: 12 },
-                { text: "мяч", points: 8 }, { text: "гитару", points: 6 }
-            ]},
-            { q: "Что есть в ресторане?", answers: [
-                { text: "столы", points: 35 }, { text: "меню", points: 30 },
-                { text: "официант", points: 25 }, { text: "еда", points: 20 },
-                { text: "бар", points: 16 }, { text: "кухня", points: 12 },
-                { text: "музыка", points: 8 }, { text: "счёт", points: 6 }
-            ]},
-            { q: "Что делают на вечеринке?", answers: [
-                { text: "танцуют", points: 35 }, { text: "пьют", points: 30 },
-                { text: "общаются", points: 25 }, { text: "слушают музыку", points: 20 },
-                { text: "едят", points: 16 }, { text: "знакомятся", points: 12 },
-                { text: "фотографируются", points: 8 }, { text: "играют", points: 6 }
-            ]}
-        ];
-
+        // Вопросы вынесены во внешний файл questions.json (не занимают место в коде,
+        // не дублируются). Загружает их loader.js: window.QUESTIONS_POOL.
+        let QUESTIONS_POOL = [];
         // ============ STATE ============
         let peer = null;
         let conn = null;
@@ -1374,5 +1254,6 @@
             });
         });
     </script>
+    <script src="loader.js"></script>
 </body>
 </html>
