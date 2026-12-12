@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PartySpace — 100 к 1 (Мультиплеер)</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Syncopate:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Manrope', 'sans-serif'],
+                        display: ['Syncopate', 'sans-serif'],
+                    },
+                    colors: {
+                        void: '#050505',
+                        surface: '#121215',
+                        accent: '#CCFF00',
+                        p1: '#3B82F6',
+                        p2: '#EC4899',
+                        p3: '#F59E0B',
+                        p4: '#10B981',
+                        p5: '#8B5CF6',
+                        p6: '#EF4444',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #050505; color: white; overflow-x: hidden; }
+        
+        .glass-panel {
+            background: rgba(18, 18, 21, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .answer-slot {
+            background: linear-gradient(135deg, #2a2a3e 0%, #1a1a2e 100%);
+            border: 2px solid rgba(255,255,255,0.1);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .answer-slot.revealed {
+            background: linear-gradient(135deg, #CCFF00 0%, #9D00FF 100%);
+            border-color: #CCFF00;
+            animation: revealPulse 0.6s ease-out;
+        }
+
+        @keyframes revealPulse {
+            0% { transform: scale(0.9); opacity: 0; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .bg-grid {
+            background-size: 40px 40px;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        }
+
+        .typewriter-cursor::after {
+            content: '▌';
+            animation: blink 0.8s infinite;
+            color: #CCFF00;
+            margin-left: 2px;
+        }
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .typing-dots {
+            display: inline-flex;
+            gap: 3px;
+        }
+        .typing-dots span {
+            width: 4px;
+            height: 4px;
+            background: currentColor;
+            border-radius: 50%;
+            animation: typing 1s infinite;
+        }
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing {
+            0%, 100% { transform: translateY(0); opacity: 0.4; }
+            50% { transform: translateY(-4px); opacity: 1; }
+        }
+
+        .timer-warning {
+            animation: timerPulse 1s infinite;
+        }
+        @keyframes timerPulse {
+            0%, 100% { color: #EF4444; }
+            50% { color: #CCFF00; }
+        }
+
+        .player-row {
+            transition: all 0.3s ease;
+        }
+        .player-row.answered {
+            background: rgba(204, 255, 0, 0.1);
+            border-left: 3px solid #CCFF00;
+        }
+
+        .chat-container {
+            max-height: 280px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+        
+        .chat-message {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .badge-correct {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid #10B981;
+            color: #10B981;
+        }
+
+        .badge-wrong {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #EF4444;
+            color: #EF4444;
+        }
+
+        .badge-already {
+            background: rgba(245, 158, 11, 0.2);
+            border: 1px solid #F59E0B;
+            color: #F59E0B;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #CCFF00;
+            cursor: pointer;
+            margin-top: -8px;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+        }
+
+        .code-display {
+            font-family: 'Courier New', monospace;
+            letter-spacing: 4px;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+
+        .connection-status {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center relative selection:bg-accent selection:text-black">
+
+    <div class="absolute inset-0 bg-grid z-[-1]"></div>
+    <div class="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_-20%,rgba(204,255,0,0.08),transparent_60%)] z-[-1]"></div>
+
+    <!-- ============ CONNECTION SCREEN ============ -->
+    <div id="connection-screen" class="w-full max-w-2xl px-4 py-8">
+        <div class="text-center mb-8">
+            <div class="w-16 h-16 bg-accent text-black font-display font-bold flex items-center justify-center rounded-2xl mx-auto mb-4 text-2xl">PS</div>
+            <h1 class="text-4xl font-display font-bold mb-2">100 к 1</h1>
+            <p class="text-gray-400">Мультиплеер через код комнаты</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Create Room -->
+            <div class="glass-panel rounded-2xl p-6 hover:border-accent/50 transition-colors cursor-pointer" onclick="showCreateRoom()">
+                <div class="w-12 h-12 bg-accent/20 rounded-xl flex items-center justify-center mb-4">
+                    <i class="fas fa-plus text-accent text-xl"></i>
+                </div>
+                <h3 class="font-bold text-lg mb-2">Создать комнату</h3>
+                <p class="text-sm text-gray-400">Создайте игру и пригласите друзей по коду</p>
+            </div>
+
+            <!-- Join Room -->
+            <div class="glass-panel rounded-2xl p-6 hover:border-accent/50 transition-colors cursor-pointer" onclick="showJoinRoom()">
+                <div class="w-12 h-12 bg-accent/20 rounded-xl flex items-center justify-center mb-4">
+                    <i class="fas fa-sign-in-alt text-accent text-xl"></i>
+                </div>
+                <h3 class="font-bold text-lg mb-2">Присоединиться</h3>
+                <p class="text-sm text-gray-400">Введите код комнаты, чтобы подключиться</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ CREATE ROOM SCREEN ============ -->
+    <div id="create-room-screen" class="hidden w-full max-w-2xl px-4 py-8">
+        <div class="glass-panel rounded-2xl p-8">
+            <button onclick="backToConnection()" class="text-gray-400 hover:text-white mb-6 flex items-center gap-2">
+                <i class="fas fa-arrow-left"></i> Назад
+            </button>
+
+            <h2 class="text-2xl font-bold mb-6">Создание комнаты</h2>
+
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Ваше имя</label>
+                    <input type="text" id="host-name" placeholder="Введите ваше имя" 
+                           class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-accent">
+                </div>
+
+                <div class="bg-white/5 rounded-xl p-4 text-sm text-gray-400">
+                    <i class="fas fa-info-circle text-accent mr-2"></i>
+                    После создания комнаты вы получите код, который нужно передать друзьям
+                </div>
+            </div>
+
+            <button onclick="createRoom()" class="w-full py-4 bg-accent text-black font-bold text-lg uppercase tracking-widest hover:bg-white transition-colors shadow-[0_0_20px_rgba(204,255,0,0.3)]">
+                Создать комнату
+            </button>
+        </div>
+    </div>
+
+    <!-- ============ JOIN ROOM SCREEN ============ -->
+    <div id="join-room-screen" class="hidden w-full max-w-2xl px-4 py-8">
+        <div class="glass-panel rounded-2xl p-8">
+            <button onclick="backToConnection()" class="text-gray-400 hover:text-white mb-6 flex items-center gap-2">
+                <i class="fas fa-arrow-left"></i> Назад
+            </button>
+
+            <h2 class="text-2xl font-bold mb-6">Присоединение к комнате</h2>
+
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Ваше имя</label>
+                    <input type="text" id="guest-name" placeholder="Введите ваше имя" 
+                           class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-accent">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Код комнаты</label>
+                    <input type="text" id="room-code" placeholder="Введите код комнаты" 
+                           class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-accent uppercase code-display text-center text-2xl tracking-widest">
+                </div>
+
+                <div id="join-error" class="hidden bg-red-500/20 border border-red-500 rounded-lg p-3 text-sm text-red-400">
+                    <i class="fas fa-exclamation-circle mr-2"></i>
+                    <span id="join-error-text">Ошибка подключения</span>
+                </div>
+            </div>
+
+            <button onclick="joinRoom()" class="w-full py-4 bg-accent text-black font-bold text-lg uppercase tracking-widest hover:bg-white transition-colors shadow-[0_0_20px_rgba(204,255,0,0.3)]">
+                Подключиться
+            </button>
+        </div>
+    </div>
+
+    <!-- ============ LOBBY SCREEN ============ -->
+    <div id="lobby-screen" class="hidden w-full max-w-5xl px-4 py-8">
+        
+        <!-- Header -->
+        <div class="flex items-center justify-between mb-8">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-accent text-black font-display font-bold flex items-center justify-center rounded-lg">PS</div>
+                <div>
+                    <div class="font-display font-bold tracking-widest text-lg">100 к 1</div>
+                    <div class="text-xs text-gray-500">Лобби игры</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-sm text-gray-400">
+                <i class="fas fa-users"></i>
+                <span id="player-count">1 игрок</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left: Players List -->
+            <div class="lg:col-span-2 glass-panel rounded-2xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-lg">Игроки в комнате</h3>
+                    <div class="flex items-center gap-2">
+                        <div class="w-2 h-2 rounded-full bg-green-500 connection-status"></div>
+                        <span class="text-xs text-gray-500">Подключено</span>
+                    </div>
+                </div>
+
+                <div id="players-list" class="space-y-2">
+                    <!-- Players injected by JS -->
+                </div>
+
+                <!-- Room Code Display (for host) -->
+                <div id="room-code-display" class="mt-6 p-4 bg-accent/10 border border-accent/30 rounded-xl">
+                    <div class="text-xs text-accent uppercase tracking-widest mb-2">Код комнаты</div>
+                    <div class="text-3xl font-bold code-display text-accent" id="display-room-code">------</div>
+                    <div class="text-xs text-gray-400 mt-2">Поделитесь этим кодом с друзьями</div>
+                </div>
+            </div>
+
+            <!-- Right: Settings (Host only) -->
+            <div class="glass-panel rounded-2xl p-6">
+                <div class="flex items-center gap-2 mb-6">
+                    <div class="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center">
+                        <i class="fas fa-crown text-accent text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-sm">Настройки</div>
+                        <div class="text-xs text-gray-500">Только для хоста</div>
+                    </div>
+                </div>
+
+                <!-- Questions Count -->
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-sm font-medium text-gray-300">Количество вопросов</label>
+                        <span id="questions-value" class="text-2xl font-bold text-accent font-mono">5</span>
+                    </div>
+                    <input type="range" id="questions-slider" min="1" max="10" value="5" 
+                           class="w-full" oninput="updateSetting('questions', this.value)">
+                    <div class="flex justify-between text-xs text-gray-600 mt-1">
+                        <span>1</span>
+                        <span>10</span>
+                    </div>
+                </div>
+
+                <!-- Time per Round -->
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-sm font-medium text-gray-300">Время на раунд</label>
+                        <span id="time-value" class="text-2xl font-bold text-accent font-mono">2:00</span>
+                    </div>
+                    <input type="range" id="time-slider" min="1" max="5" value="2" 
+                           class="w-full" oninput="updateSetting('time', this.value)">
+                    <div class="flex justify-between text-xs text-gray-600 mt-1">
+                        <span>1 мин</span>
+                        <span>5 мин</span>
+                    </div>
+                </div>
+
+                <!-- Info -->
+                <div class="bg-white/5 rounded-xl p-4 mb-6 text-xs text-gray-400 space-y-2">
+                    <div class="flex items-start gap-2">
+                        <i class="fas fa-info-circle text-accent mt-0.5"></i>
+                        <span>Каждый играет сам за себя</span>
+                    </div>
+                    <div class="flex items-start gap-2">
+                        <i class="fas fa-shuffle text-accent mt-0.5"></i>
+                        <span>Вопросы не повторяются</span>
+                    </div>
+                </div>
+
+                <button id="start-game-btn" onclick="startGame()" class="w-full py-4 bg-accent text-black font-bold text-lg uppercase tracking-widest hover:bg-white transition-colors shadow-[0_0_20px_rgba(204,255,0,0.3)] disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    Начать игру (мин. 2 игрока)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ GAME SCREEN ============ -->
+    <div id="game-screen" class="hidden w-full max-w-7xl px-4 py-6">
+        
+        <!-- Header -->
+        <div class="flex items-center justify-between mb-6 glass-panel rounded-xl px-6 py-3">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-accent text-black font-display font-bold flex items-center justify-center rounded">PS</div>
+                <span class="font-display font-bold tracking-widest text-sm">100 к 1</span>
+            </div>
+            
+            <!-- Timer -->
+            <div class="flex items-center gap-2 bg-black/50 px-4 py-2 rounded-lg border border-white/10">
+                <i class="fas fa-clock text-accent"></i>
+                <span id="timer-display" class="font-mono text-xl font-bold text-white">02:00</span>
+            </div>
+
+            <div class="flex gap-4 text-sm font-mono">
+                <div class="text-gray-400">РАУНД <span id="round-display" class="text-white">1/5</span></div>
+            </div>
+            
+            <button onclick="toggleSound()" id="sound-toggle" class="text-gray-400 hover:text-white">
+                <i class="fas fa-volume-up"></i>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left: Question & Answers (2/3) -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- Question -->
+                <div class="glass-panel p-6 rounded-2xl text-center border border-accent/30 min-h-[120px] flex flex-col items-center justify-center">
+                    <div class="text-xs text-accent uppercase tracking-widest mb-3">Вопрос</div>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold typewriter-cursor min-h-[40px]"></h2>
+                </div>
+
+                <!-- Answer Board -->
+                <div class="glass-panel p-6 rounded-2xl">
+                    <div class="grid grid-cols-2 gap-3" id="answer-board"></div>
+                </div>
+
+                <!-- Input -->
+                <div class="glass-panel p-4 rounded-2xl">
+                    <div class="flex gap-3">
+                        <input 
+                            type="text" 
+                            id="answer-input" 
+                            placeholder="Введите ответ и нажмите Enter..." 
+                            class="flex-1 bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-accent"
+                            autocomplete="off"
+                        >
+                        <button onclick="submitAnswer()" class="bg-accent text-black px-6 py-3 rounded-lg font-bold hover:bg-white transition-colors">
+                            <i class="fas fa-paper-plane mr-2"></i>Ответить
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Players Leaderboard (1/3) -->
+            <div class="space-y-6">
+                <div class="glass-panel rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-lg">Игроки</h3>
+                        <span class="text-xs text-gray-500">Личный зачёт</span>
+                    </div>
+
+                    <div id="leaderboard" class="space-y-2">
+                        <!-- Players injected by JS -->
+                    </div>
+
+                    <!-- Round Stats -->
+                    <div class="mt-6 pt-4 border-t border-white/10 space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Угадано:</span>
+                            <span id="revealed-count" class="font-bold text-accent">0/8</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Ваш счёт:</span>
+                            <span id="my-score" class="font-bold text-white">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat -->
+                <div class="glass-panel rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-lg flex items-center gap-2">
+                            <i class="fas fa-comments text-accent"></i>
+                            Чат ответов
+                        </h3>
+                        <span class="text-xs text-gray-500" id="chat-count">0 ответов</span>
+                    </div>
+
+                    <div id="chat-container" class="chat-container space-y-2 mb-4 pr-2">
+                        <div class="text-center text-gray-500 text-sm py-4">
+                            Начните вводить ответы...
+                        </div>
+                    </div>
+
+                    <div class="text-xs text-gray-500 space-y-1 border-t border-white/5 pt-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                            <span>Правильный ответ</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-yellow-500"></span>
+                            <span>Уже было</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                            <span>Неправильно</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ ROUND END MODAL ============ -->
+    <div id="round-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="glass-panel p-8 rounded-2xl max-w-md w-full text-center border border-accent/30">
+            <h2 class="text-2xl font-display font-bold mb-2">РАУНД ЗАВЕРШЁН</h2>
+            <div class="text-5xl mb-4" id="round-emoji">✨</div>
+            
+            <div class="space-y-2 mb-6 text-left bg-white/5 p-4 rounded-lg">
+                <div class="flex justify-between text-sm"><span>Угадано ответов</span> <span id="round-answers" class="font-bold text-accent">0/8</span></div>
+                <div class="flex justify-between text-sm text-gray-400"><span>Ваш счёт за раунд</span> <span id="round-my-score" class="font-bold">0</span></div>
+            </div>
+
+            <button onclick="nextRound()" class="w-full py-3 bg-accent text-black font-bold uppercase tracking-widest hover:bg-white transition-colors">
+                Следующий раунд
+            </button>
+        </div>
+    </div>
+
+    <!-- ============ FINAL MODAL ============ -->
+    <div id="final-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="glass-panel p-8 rounded-2xl max-w-md w-full text-center border border-accent/30">
+            <h2 class="text-3xl font-display font-bold mb-2">ИГРА ОКОНЧЕНА</h2>
+            <div class="text-6xl mb-4">🏆</div>
+            
+            <div id="final-leaderboard" class="space-y-2 mb-6 text-left bg-white/5 p-4 rounded-lg">
+                <!-- Final standings -->
+            </div>
+
+            <button onclick="location.reload()" class="w-full py-3 bg-accent text-black font-bold uppercase tracking-widest hover:bg-white transition-colors">
+                Играть снова
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ============ QUESTIONS POOL ============
+        const QUESTIONS_POOL = [
+            { q: "Что берут на пляж?", answers: [
+                { text: "полотенце", points: 35 }, { text: "купальник", points: 28 },
+                { text: "крем от загара", points: 22 }, { text: "очки", points: 18 },
+                { text: "надувной круг", points: 15 }, { text: "еда", points: 12 },
+                { text: "книга", points: 8 }, { text: "мяч", points: 5 }
+            ]},
+            { q: "Что делают перед сном?", answers: [
+                { text: "чистят зубы", points: 32 }, { text: "смотрят телефон", points: 28 },
+                { text: "читают", points: 20 }, { text: "принимают душ", points: 18 },
+                { text: "ставят будильник", points: 14 }, { text: "закрывают дверь", points: 10 },
+                { text: "выключают свет", points: 8 }, { text: "обнимаются", points: 5 }
+            ]},
+            { q: "Что есть в каждом доме?", answers: [
+                { text: "холодильник", points: 38 }, { text: "телевизор", points: 30 },
+                { text: "кровать", points: 25 }, { text: "стол", points: 20 },
+                { text: "диван", points: 16 }, { text: "шкаф", points: 12 },
+                { text: "зеркало", points: 8 }, { text: "лампа", points: 6 }
+            ]},
+            { q: "Что дарят на день рождения?", answers: [
+                { text: "деньги", points: 35 }, { text: "цветы", points: 28 },
+                { text: "торт", points: 22 }, { text: "подарок", points: 18 },
+                { text: "открытку", points: 14 }, { text: "шарики", points: 10 },
+                { text: "игрушку", points: 8 }, { text: "книгу", points: 5 }
+            ]},
+            { q: "Что носят зимой?", answers: [
+                { text: "шапку", points: 35 }, { text: "куртку", points: 30 },
+                { text: "шарф", points: 22 }, { text: "перчатки", points: 18 },
+                { text: "сапоги", points: 14 }, { text: "свитер", points: 12 },
+                { text: "пальто", points: 8 }, { text: "валенки", points: 5 }
+            ]},
+            { q: "Что едят на завтрак?", answers: [
+                { text: "яичницу", points: 32 }, { text: "кашу", points: 28 },
+                { text: "бутерброд", points: 22 }, { text: "хлопья", points: 18 },
+                { text: "блины", points: 14 }, { text: "творог", points: 10 },
+                { text: "фрукты", points: 8 }, { text: "йогурт", points: 5 }
+            ]},
+            { q: "Что берут в путешествие?", answers: [
+                { text: "чемодан", points: 35 }, { text: "паспорт", points: 30 },
+                { text: "деньги", points: 25 }, { text: "телефон", points: 20 },
+                { text: "фотоаппарат", points: 14 }, { text: "лекарства", points: 12 },
+                { text: "книгу", points: 8 }, { text: "наушники", points: 6 }
+            ]},
+            { q: "Что делают в воскресенье?", answers: [
+                { text: "отдыхают", points: 35 }, { text: "спят", points: 28 },
+                { text: "гуляют", points: 22 }, { text: "смотрят ТВ", points: 18 },
+                { text: "готовят", points: 14 }, { text: "убираются", points: 12 },
+                { text: "встречаются с друзьями", points: 8 }, { text: "занимаются хобби", points: 5 }
+            ]},
+            { q: "Что есть в школе?", answers: [
+                { text: "учителя", points: 35 }, { text: "ученики", points: 30 },
+                { text: "парта", points: 25 }, { text: "доска", points: 20 },
+                { text: "учебники", points: 16 }, { text: "столовая", points: 12 },
+                { text: "звонок", points: 8 }, { text: "дневник", points: 6 }
+            ]},
+            { q: "Что нужно для свадьбы?", answers: [
+                { text: "кольца", points: 35 }, { text: "платье", points: 30 },
+                { text: "гости", points: 25 }, { text: "торт", points: 20 },
+                { text: "музыка", points: 16 }, { text: "фотограф", points: 12 },
+                { text: "цветы", points: 8 }, { text: "ведущий", points: 6 }
+            ]},
+            { q: "Что берут в спортзал?", answers: [
+                { text: "форму", points: 35 }, { text: "полотенце", points: 28 },
+                { text: "воду", points: 22 }, { text: "кроссовки", points: 18 },
+                { text: "сумку", points: 14 }, { text: "перчатки", points: 10 },
+                { text: "наушники", points: 8 }, { text: "бутылку", points: 5 }
+            ]},
+            { q: "Что делают в Новый год?", answers: [
+                { text: "смотрят салют", points: 35 }, { text: "едят оливье", points: 30 },
+                { text: "дарят подарки", points: 25 }, { text: "пьют шампанское", points: 20 },
+                { text: "смотрят телевизор", points: 16 }, { text: "загадывают желания", points: 12 },
+                { text: "танцуют", points: 8 }, { text: "поют песни", points: 6 }
+            ]},
+            { q: "Что есть в офисе?", answers: [
+                { text: "компьютер", points: 35 }, { text: "стол", points: 30 },
+                { text: "стул", points: 25 }, { text: "кофе", points: 20 },
+                { text: "принтер", points: 16 }, { text: "телефон", points: 12 },
+                { text: "начальник", points: 8 }, { text: "коллеги", points: 6 }
+            ]},
+            { q: "Что берут в поход?", answers: [
+                { text: "палатку", points: 35 }, { text: "рюкзак", points: 30 },
+                { text: "спальник", points: 25 }, { text: "еду", points: 20 },
+                { text: "воду", points: 16 }, { text: "фонарик", points: 12 },
+                { text: "карту", points: 8 }, { text: "нож", points: 6 }
+            ]},
+            { q: "Что есть в ванной?", answers: [
+                { text: "ванна", points: 35 }, { text: "зеркало", points: 30 },
+                { text: "полотенце", points: 25 }, { text: "мыло", points: 20 },
+                { text: "раковина", points: 16 }, { text: "шампунь", points: 12 },
+                { text: "зубная щётка", points: 8 }, { text: "унитаз", points: 6 }
+            ]},
+            { q: "Что делают в кино?", answers: [
+                { text: "смотрят фильм", points: 35 }, { text: "едят попкорн", points: 30 },
+                { text: "пьют колу", points: 25 }, { text: "смеются", points: 20 },
+                { text: "плачут", points: 16 }, { text: "обнимаются", points: 12 },
+                { text: "шепчутся", points: 8 }, { text: "спят", points: 6 }
+            ]},
+            { q: "Что есть в машине?", answers: [
+                { text: "руль", points: 35 }, { text: "колёса", points: 30 },
+                { text: "сиденья", points: 25 }, { text: "двигатель", points: 20 },
+                { text: "зеркала", points: 16 }, { text: "фары", points: 12 },
+                { text: "багажник", points: 8 }, { text: "ремни", points: 6 }
+            ]},
+            { q: "Что берут на пикник?", answers: [
+                { text: "еду", points: 35 }, { text: "плед", points: 30 },
+                { text: "напитки", points: 25 }, { text: "корзину", points: 20 },
+                { text: "шашлык", points: 16 }, { text: "посуду", points: 12 },
+                { text: "мяч", points: 8 }, { text: "гитару", points: 6 }
+            ]},
+            { q: "Что есть в ресторане?", answers: [
+                { text: "столы", points: 35 }, { text: "меню", points: 30 },
+                { text: "официант", points: 25 }, { text: "еда", points: 20 },
+                { text: "бар", points: 16 }, { text: "кухня", points: 12 },
+                { text: "музыка", points: 8 }, { text: "счёт", points: 6 }
+            ]},
+            { q: "Что делают на вечеринке?", answers: [
+                { text: "танцуют", points: 35 }, { text: "пьют", points: 30 },
+                { text: "общаются", points: 25 }, { text: "слушают музыку", points: 20 },
+                { text: "едят", points: 16 }, { text: "знакомятся", points: 12 },
+                { text: "фотографируются", points: 8 }, { text: "играют", points: 6 }
+            ]}
+        ];
+
+        // ============ STATE ============
+        let peer = null;
+        let conn = null;
+        let isHost = false;
+        let roomCode = '';
+        let myPlayerId = null;
+        let myName = '';
+        
+        let settings = { questions: 5, time: 2 };
+        let players = [];
+        let gameQuestions = [];
+        let currentQIndex = 0;
+        let revealedAnswers = [];
+        let isRoundActive = false;
+        let isGameActive = false;
+        let soundEnabled = true;
+        let voices = [];
+        
+        let timeLeft = 120;
+        let timerInterval = null;
+        let chatMessages = [];
+        let playerColors = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+
+        // ============ AUDIO ============
+        window.speechSynthesis.onvoiceschanged = () => {
+            voices = window.speechSynthesis.getVoices();
+        };
+
+        function speak(text) {
+            if (!soundEnabled) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ru-RU';
+            utterance.rate = 1.1;
+            const ruVoice = voices.find(v => v.lang.includes('ru'));
+            if (ruVoice) utterance.voice = ruVoice;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-toggle').innerHTML = soundEnabled ? '<i class="fas fa-volume-up"></i>' : '<i class="fas fa-volume-mute text-red-400"></i>';
+        }
+
+        // ============ NAVIGATION ============
+        function showCreateRoom() {
+            document.getElementById('connection-screen').classList.add('hidden');
+            document.getElementById('create-room-screen').classList.remove('hidden');
+        }
+
+        function showJoinRoom() {
+            document.getElementById('connection-screen').classList.add('hidden');
+            document.getElementById('join-room-screen').classList.remove('hidden');
+        }
+
+        function backToConnection() {
+            document.getElementById('create-room-screen').classList.add('hidden');
+            document.getElementById('join-room-screen').classList.add('hidden');
+            document.getElementById('connection-screen').classList.remove('hidden');
+        }
+
+        // ============ PEER CONNECTION ============
+        function generateRoomCode() {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+
+        function createRoom() {
+            const name = document.getElementById('host-name').value.trim();
+            if (!name) {
+                alert('Введите ваше имя');
+                return;
+            }
+
+            myName = name;
+            isHost = true;
+            roomCode = generateRoomCode();
+
+            // Create Peer with room code as ID
+            peer = new Peer(`partyspace-${roomCode}`);
+
+            peer.on('open', (id) => {
+                console.log('My peer ID is: ' + id);
+                showLobby();
+            });
+
+            peer.on('connection', (connection) => {
+                conn = connection;
+                setupConnection();
+            });
+
+            peer.on('error', (err) => {
+                console.error(err);
+                alert('Ошибка создания комнаты: ' + err.type);
+            });
+        }
+
+        function joinRoom() {
+            const name = document.getElementById('guest-name').value.trim();
+            const code = document.getElementById('room-code').value.trim().toUpperCase();
+
+            if (!name || !code) {
+                document.getElementById('join-error').classList.remove('hidden');
+                document.getElementById('join-error-text').innerText = 'Заполните все поля';
+                return;
+            }
+
+            myName = name;
+            isHost = false;
+            roomCode = code;
+
+            peer = new Peer();
+
+            peer.on('open', (id) => {
+                conn = peer.connect(`partyspace-${code}`);
+                setupConnection();
+            });
+
+            peer.on('error', (err) => {
+                console.error(err);
+                document.getElementById('join-error').classList.remove('hidden');
+                document.getElementById('join-error-text').innerText = 'Комната не найдена или ошибка подключения';
+            });
+        }
+
+        function setupConnection() {
+            conn.on('open', () => {
+                console.log('Connected!');
+                
+                // Send player info
+                conn.send({
+                    type: 'player-join',
+                    name: myName,
+                    isHost: isHost
+                });
+
+                if (!isHost) {
+                    // Guest waits for host to send lobby data
+                }
+            });
+
+            conn.on('data', (data) => {
+                handleData(data);
+            });
+
+            conn.on('close', () => {
+                alert('Соединение разорвано');
+                location.reload();
+            });
+        }
+
+        function handleData(data) {
+            switch(data.type) {
+                case 'player-join':
+                    if (isHost) {
+                        players.push({
+                            id: players.length + 1,
+                            name: data.name,
+                            score: 0,
+                            isBot: false,
+                            avatar: data.name,
+                            color: playerColors[players.length % playerColors.length]
+                        });
+                        renderLobby();
+                        // Send current players list to new player
+                        conn.send({
+                            type: 'lobby-update',
+                            players: players,
+                            settings: settings
+                        });
+                    }
+                    break;
+
+                case 'lobby-update':
+                    players = data.players;
+                    settings = data.settings;
+                    renderLobby();
+                    break;
+
+                case 'settings-update':
+                    settings = data.settings;
+                    updateSettingsUI();
+                    break;
+
+                case 'game-start':
+                    gameQuestions = data.gameQuestions;
+                    players = data.players;
+                    settings = data.settings;
+                    startGameClient();
+                    break;
+
+                case 'round-start':
+                    currentQIndex = data.currentQIndex;
+                    timeLeft = data.timeLeft;
+                    loadRoundClient();
+                    break;
+
+                case 'answer-reveal':
+                    processAnswer(data.playerId, data.answerText, data.answer, false);
+                    break;
+
+                case 'answer-wrong':
+                    addChatMessage(data.playerId, data.answerText, 'wrong');
+                    break;
+
+                case 'answer-already':
+                    addChatMessage(data.playerId, data.answerText, 'already');
+                    break;
+
+                case 'round-end':
+                    endRoundClient(data.timeOut);
+                    break;
+
+                case 'game-end':
+                    endGameClient();
+                    break;
+            }
+        }
+
+        // ============ LOBBY ============
+        function showLobby() {
+            document.getElementById('create-room-screen').classList.add('hidden');
+            document.getElementById('join-room-screen').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.remove('hidden');
+
+            // Initialize with host
+            if (isHost && players.length === 0) {
+                players.push({
+                    id: 1,
+                    name: myName,
+                    score: 0,
+                    isBot: false,
+                    isAdmin: true,
+                    avatar: myName,
+                    color: 'p1'
+                });
+            }
+
+            document.getElementById('display-room-code').innerText = roomCode;
+            renderLobby();
+        }
+
+        function renderLobby() {
+            const list = document.getElementById('players-list');
+            list.innerHTML = '';
+            
+            players.forEach(p => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5';
+                
+                const adminBadge = p.isAdmin ? '<i class="fas fa-crown text-accent text-xs ml-2" title="Хост"></i>' : '';
+                
+                row.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-${p.color}/20 border-2 border-${p.color} flex items-center justify-center text-sm font-bold">
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${p.avatar}" class="w-full h-full rounded-full">
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm flex items-center">${p.name}${adminBadge}</div>
+                            <div class="text-xs text-gray-500">Готов к игре</div>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+
+            document.getElementById('player-count').innerText = `${players.length} игроков`;
+            
+            // Enable start button if 2+ players and is host
+            if (isHost) {
+                const btn = document.getElementById('start-game-btn');
+                btn.disabled = players.length < 2;
+            }
+        }
+
+        function updateSetting(key, value) {
+            settings[key] = parseInt(value);
+            if (key === 'questions') {
+                document.getElementById('questions-value').innerText = value;
+            } else if (key === 'time') {
+                const mins = value;
+                document.getElementById('time-value').innerText = `${mins}:00`;
+            }
+
+            // Send to all clients if host
+            if (isHost && conn) {
+                conn.send({
+                    type: 'settings-update',
+                    settings: settings
+                });
+            }
+        }
+
+        function updateSettingsUI() {
+            document.getElementById('questions-value').innerText = settings.questions;
+            document.getElementById('questions-slider').value = settings.questions;
+            document.getElementById('time-value').innerText = `${settings.time}:00`;
+            document.getElementById('time-slider').value = settings.time;
+        }
+
+        // ============ GAME ============
+        function startGame() {
+            if (!isHost || players.length < 2) return;
+
+            const shuffled = [...QUESTIONS_POOL].sort(() => Math.random() - 0.5);
+            gameQuestions = shuffled.slice(0, settings.questions);
+
+            // Send to all clients
+            conn.send({
+                type: 'game-start',
+                gameQuestions: gameQuestions,
+                players: players,
+                settings: settings
+            });
+
+            startGameClient();
+        }
+
+        function startGameClient() {
+            players.forEach(p => p.score = 0);
+            
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            
+            isGameActive = true;
+            currentQIndex = 0;
+            myPlayerId = players.find(p => p.name === myName).id;
+            
+            buildAnswerBoard();
+            renderLeaderboard();
+            clearChat();
+            loadRound();
+        }
+
+        function buildAnswerBoard() {
+            const board = document.getElementById('answer-board');
+            board.innerHTML = '';
+            for (let i = 0; i < 8; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'answer-slot h-14 rounded-lg flex items-center justify-between px-5';
+                slot.id = `slot-${i}`;
+                slot.innerHTML = `
+                    <span class="text-gray-600 font-bold text-sm">${i + 1}</span>
+                    <span class="text-gray-500 text-sm">???</span>
+                `;
+                board.appendChild(slot);
+            }
+        }
+
+        function renderLeaderboard() {
+            const board = document.getElementById('leaderboard');
+            board.innerHTML = '';
+            
+            const sorted = [...players].sort((a, b) => b.score - a.score);
+            
+            sorted.forEach((p, idx) => {
+                const row = document.createElement('div');
+                row.className = 'player-row flex items-center justify-between p-3 rounded-lg bg-white/5 border border-white/5';
+                row.id = `lb-${p.id}`;
+                
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `<span class="text-gray-500 text-xs w-6">${idx + 1}.</span>`;
+                const youBadge = p.id === myPlayerId ? '<span class="text-[10px] bg-accent text-black px-1.5 py-0.5 rounded font-bold ml-1">ВЫ</span>' : '';
+                
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 flex-1 min-w-0">
+                        <span class="text-lg">${medal}</span>
+                        <div class="w-8 h-8 rounded-full bg-${p.color}/20 border-2 border-${p.color} flex-shrink-0 overflow-hidden">
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${p.avatar}" class="w-full h-full">
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="font-bold text-sm truncate flex items-center">${p.name}${youBadge}</div>
+                            <div id="status-${p.id}" class="text-[10px] text-gray-500">готов</div>
+                        </div>
+                    </div>
+                    <div class="font-bold text-accent font-mono text-lg">${p.score}</div>
+                `;
+                board.appendChild(row);
+            });
+
+            document.getElementById('my-score').innerText = players.find(p => p.id === myPlayerId).score;
+        }
+
+        // ============ CHAT ============
+        function clearChat() {
+            chatMessages = [];
+            const container = document.getElementById('chat-container');
+            container.innerHTML = '<div class="text-center text-gray-500 text-sm py-4">Начните вводить ответы...</div>';
+            document.getElementById('chat-count').innerText = '0 ответов';
+        }
+
+        function addChatMessage(playerId, answerText, type) {
+            const player = players.find(p => p.id === playerId);
+            if (!player) return;
+            
+            const timestamp = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            
+            chatMessages.push({ playerId, answerText, type, timestamp });
+            
+            const container = document.getElementById('chat-container');
+            
+            if (chatMessages.length === 1) {
+                container.innerHTML = '';
+            }
+            
+            const msg = document.createElement('div');
+            msg.className = 'chat-message flex items-start gap-2 p-2 rounded-lg bg-white/5';
+            
+            let badge = '';
+            if (type === 'correct') {
+                badge = '<span class="badge-correct text-[10px] px-2 py-0.5 rounded font-bold">✓ Правильно</span>';
+            } else if (type === 'already') {
+                badge = '<span class="badge-already text-[10px] px-2 py-0.5 rounded font-bold">⚠ Уже было</span>';
+            } else if (type === 'wrong') {
+                badge = '<span class="badge-wrong text-[10px] px-2 py-0.5 rounded font-bold">✗ Упс</span>';
+            }
+            
+            const youBadge = playerId === myPlayerId ? ' <span class="text-[10px] bg-accent text-black px-1 py-0 rounded font-bold">ВЫ</span>' : '';
+            
+            msg.innerHTML = `
+                <div class="w-6 h-6 rounded-full bg-${player.color}/20 border border-${player.color} flex-shrink-0 overflow-hidden">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${player.avatar}" class="w-full h-full">
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="font-bold text-xs">${player.name}${youBadge}</span>
+                        <span class="text-[10px] text-gray-600">${timestamp}</span>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm text-gray-300">"${answerText}"</span>
+                        ${badge}
+                    </div>
+                </div>
+            `;
+            
+            container.appendChild(msg);
+            container.scrollTop = container.scrollHeight;
+            
+            document.getElementById('chat-count').innerText = `${chatMessages.length} ответов`;
+        }
+
+        // ============ ROUND ============
+        function loadRound() {
+            if (currentQIndex >= gameQuestions.length) {
+                if (isHost) {
+                    conn.send({ type: 'game-end' });
+                }
+                endGame();
+                return;
+            }
+
+            const q = gameQuestions[currentQIndex];
+            isRoundActive = true;
+            revealedAnswers = [];
+            timeLeft = settings.time * 60;
+            
+            if (isHost) {
+                conn.send({
+                    type: 'round-start',
+                    currentQIndex: currentQIndex,
+                    timeLeft: timeLeft
+                });
+            }
+
+            loadRoundClient();
+        }
+
+        function loadRoundClient() {
+            const q = gameQuestions[currentQIndex];
+            
+            document.getElementById('round-display').innerText = `${currentQIndex + 1}/${gameQuestions.length}`;
+            document.getElementById('revealed-count').innerText = '0/8';
+            document.getElementById('answer-input').value = '';
+            document.getElementById('answer-input').focus();
+            
+            for (let i = 0; i < 8; i++) {
+                const slot = document.getElementById(`slot-${i}`);
+                slot.classList.remove('revealed');
+                slot.innerHTML = `
+                    <span class="text-gray-600 font-bold text-sm">${i + 1}</span>
+                    <span class="text-gray-500 text-sm">???</span>
+                `;
+            }
+
+            players.forEach(p => {
+                const status = document.getElementById(`status-${p.id}`);
+                if (status) status.innerText = 'готов';
+                const row = document.getElementById(`lb-${p.id}`);
+                if (row) row.classList.remove('answered');
+            });
+
+            clearChat();
+            typeWriter(q.q, 'question-text', 40);
+            
+            setTimeout(() => speak(q.q), 600);
+
+            if (isHost) {
+                startTimer();
+            } else {
+                updateTimerDisplay();
+            }
+        }
+
+        function typeWriter(text, elementId, speed = 40) {
+            const element = document.getElementById(elementId);
+            element.innerText = '';
+            let i = 0;
+            function type() {
+                if (i < text.length && isRoundActive) {
+                    element.innerText += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    conn.send({ type: 'round-end', timeOut: true });
+                    endRound(true);
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            const display = document.getElementById('timer-display');
+            display.innerText = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            
+            if (timeLeft <= 30) display.classList.add('timer-warning');
+            else display.classList.remove('timer-warning');
+        }
+
+        function submitAnswer() {
+            if (!isRoundActive || !isGameActive) return;
+            const input = document.getElementById('answer-input');
+            const text = input.value.trim().toLowerCase();
+            if (text) {
+                input.value = '';
+                processPlayerAnswer(text);
+            }
+        }
+
+        function processPlayerAnswer(text) {
+            const q = gameQuestions[currentQIndex];
+            
+            const alreadyRevealed = q.answers.find(a => {
+                if (!revealedAnswers.includes(a.text)) return false;
+                const norm = a.text.toLowerCase();
+                return norm === text || norm.includes(text) || text.includes(norm) || levenshtein(norm, text) <= 2;
+            });
+            
+            if (alreadyRevealed) {
+                addChatMessage(myPlayerId, text, 'already');
+                if (!isHost) {
+                    conn.send({ type: 'answer-already', playerId: myPlayerId, answerText: text });
+                }
+                const input = document.getElementById('answer-input');
+                input.classList.add('border-yellow-500');
+                setTimeout(() => input.classList.remove('border-yellow-500'), 400);
+                return;
+            }
+            
+            const match = q.answers.find(a => {
+                if (revealedAnswers.includes(a.text)) return false;
+                const norm = a.text.toLowerCase();
+                return norm === text || norm.includes(text) || text.includes(norm) || levenshtein(norm, text) <= 2;
+            });
+
+            if (match) {
+                if (isHost) {
+                    conn.send({ type: 'answer-reveal', playerId: myPlayerId, answerText: match.text, answer: match });
+                }
+                processAnswer(myPlayerId, match.text, match, true);
+            } else {
+                addChatMessage(myPlayerId, text, 'wrong');
+                if (!isHost) {
+                    conn.send({ type: 'answer-wrong', playerId: myPlayerId, answerText: text });
+                }
+                const input = document.getElementById('answer-input');
+                input.classList.add('border-red-500');
+                setTimeout(() => input.classList.remove('border-red-500'), 400);
+            }
+        }
+
+        function levenshtein(a, b) {
+            const m = [];
+            for (let i = 0; i <= b.length; i++) m[i] = [i];
+            for (let j = 0; j <= a.length; j++) m[0][j] = j;
+            for (let i = 1; i <= b.length; i++)
+                for (let j = 1; j <= a.length; j++)
+                    m[i][j] = b[i-1] === a[j-1] ? m[i-1][j-1] : Math.min(m[i-1][j-1]+1, m[i][j-1]+1, m[i-1][j]+1);
+            return m[b.length][a.length];
+        }
+
+        function processAnswer(playerId, answerText, answer, isLocal) {
+            if (revealedAnswers.includes(answerText)) return;
+            
+            revealedAnswers.push(answerText);
+            const player = players.find(p => p.id === playerId);
+            player.score += answer.points;
+            
+            const q = gameQuestions[currentQIndex];
+            const idx = q.answers.indexOf(answer);
+            const slot = document.getElementById(`slot-${idx}`);
+            if (slot && !slot.classList.contains('revealed')) {
+                slot.classList.add('revealed');
+                slot.innerHTML = `
+                    <span class="text-black font-bold text-sm">${idx + 1}</span>
+                    <span class="text-black font-bold text-sm capitalize">${answer.text}</span>
+                    <span class="bg-black text-white px-2 py-1 rounded text-xs font-bold">${answer.points}</span>
+                `;
+            }
+
+            document.getElementById('revealed-count').innerText = `${revealedAnswers.length}/8`;
+            document.getElementById('my-score').innerText = players.find(p => p.id === myPlayerId).score;
+            
+            const status = document.getElementById(`status-${playerId}`);
+            if (status) status.innerText = `+${answer.points}`;
+            const row = document.getElementById(`lb-${playerId}`);
+            if (row) row.classList.add('answered');
+            
+            if (isLocal) {
+                addChatMessage(playerId, answerText, 'correct');
+            }
+            renderLeaderboard();
+
+            if (playerId === myPlayerId) speak(`${answer.text} — ${answer.points} очков`);
+
+            if (revealedAnswers.length >= 8 && isHost) {
+                setTimeout(() => {
+                    conn.send({ type: 'round-end', timeOut: false });
+                    endRound(false);
+                }, 1500);
+            }
+        }
+
+        function endRound(timeOut) {
+            isRoundActive = false;
+            clearInterval(timerInterval);
+
+            document.getElementById('round-answers').innerText = `${revealedAnswers.length}/8`;
+            document.getElementById('round-my-score').innerText = players.find(p => p.id === myPlayerId).score;
+            document.getElementById('round-emoji').innerText = timeOut ? '⏰' : '✨';
+            document.getElementById('round-modal').classList.remove('hidden');
+        }
+
+        function endRoundClient(timeOut) {
+            isRoundActive = false;
+            clearInterval(timerInterval);
+            endRound(timeOut);
+        }
+
+        function nextRound() {
+            document.getElementById('round-modal').classList.add('hidden');
+            currentQIndex++;
+            if (isHost) {
+                loadRound();
+            }
+        }
+
+        function endGame() {
+            isGameActive = false;
+            isRoundActive = false;
+            clearInterval(timerInterval);
+
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('round-modal').classList.add('hidden');
+            document.getElementById('final-modal').classList.remove('hidden');
+
+            const sorted = [...players].sort((a, b) => b.score - a.score);
+            const board = document.getElementById('final-leaderboard');
+            board.innerHTML = '';
+            
+            sorted.forEach((p, idx) => {
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+                const youBadge = p.id === myPlayerId ? ' <span class="text-[10px] bg-accent text-black px-1.5 py-0.5 rounded font-bold">ВЫ</span>' : '';
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between p-2 rounded bg-white/5';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">${medal}</span>
+                        <div class="w-8 h-8 rounded-full bg-${p.color}/20 border-2 border-${p.color} overflow-hidden">
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${p.avatar}" class="w-full h-full">
+                        </div>
+                        <span class="font-bold text-sm">${p.name}${youBadge}</span>
+                    </div>
+                    <span class="font-bold text-accent font-mono">${p.score}</span>
+                `;
+                board.appendChild(row);
+            });
+
+            speak(`Игра окончена. Победитель ${sorted[0].name} со счётом ${sorted[0].score} очков`);
+        }
+
+        function endGameClient() {
+            endGame();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('answer-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); submitAnswer(); }
+            });
+        });
+    </script>
+</body>
+</html>
